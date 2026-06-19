@@ -12,7 +12,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(1),
   JWT_EXPIRES_IN: z.string().default('1d'),
   OLLAMA_BASE_URL: z.string().url(),
-  OLLAMA_MODEL: z.string().default('qwen3.5:9b')
+  OLLAMA_MODEL: z.string().default('qwen2.5:3b')
 });
 
 const parsedEnv = envSchema.parse(process.env);

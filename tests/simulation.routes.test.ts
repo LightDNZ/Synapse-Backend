@@ -191,7 +191,7 @@ describe('Simulation routes', () => {
         id: 'run-1',
         simulationId,
         userId: 'user-1',
-        model: 'qwen3.5:9b',
+        model: 'qwen2.5:3b',
         promptVersion: 'v1',
         status: 'COMPLETED',
         scenarioSnapshot: {

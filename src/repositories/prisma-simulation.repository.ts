@@ -7,7 +7,7 @@ function mapSimulation(record: {
   title: string;
   description: string | null;
   status: SimulationStatus;
-  scenario: { input: unknown } | null;
+  scenario?: { input: unknown } | null;
   createdAt: Date;
   updatedAt: Date;
 }): SimulationSummary {
@@ -45,7 +45,9 @@ export class PrismaSimulationRepository implements SimulationRepository {
             sector: input.scenario.sector,
             region: input.scenario.region,
             input: input.scenario as any,
-            metadata: input.scenario.metadata ?? null
+            ...(input.scenario.metadata !== undefined
+              ? { metadata: input.scenario.metadata as any }
+              : {})
           }
         }
       },

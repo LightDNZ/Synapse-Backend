@@ -26,11 +26,12 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
 export class SimulationOrchestratorService {
   private readonly supervisorService = new SupervisorService();
   private readonly agents: SimulationAgent[] = createAgents();
-
+  //private readonly agents = [createAgents()[0]];
+  
   constructor(
     private readonly simulationRepository: SimulationRepository,
-    private readonly agentTimeoutMs: number = 30000
-  ) {}
+    private readonly agentTimeoutMs: number = 600000
+  ) { }
 
   async createSimulation(input: { userId: string; title: string; description?: string; scenario: ScenarioInput }) {
     const simulation = await this.simulationRepository.createDraft(input);
@@ -82,6 +83,17 @@ export class SimulationOrchestratorService {
       const results = await Promise.all(
         this.agents.map(async agent => this.executeAgent(simulationId, simulation.scenario as ScenarioInput, agent))
       );
+      // const results: AgentExecutionOutcome[] = [];
+
+      // for (const agent of this.agents) {
+      //   results.push(
+      //     await this.executeAgent(
+      //       simulationId,
+      //       simulation.scenario as ScenarioInput,
+      //       agent
+      //     )
+      //   );
+      // }
 
       const analyses = results.reduce<Partial<Record<AgentType, AgentAnalysis>>>((accumulator, item) => {
         accumulator[item.agentType] = item.analysis;

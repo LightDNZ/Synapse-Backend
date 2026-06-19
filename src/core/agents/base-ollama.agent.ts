@@ -21,6 +21,52 @@ export abstract class BaseOllamaAgent implements SimulationAgent {
     return this.parseAnalysis(content);
   }
 
+  private normalizeString(value: unknown): string {
+    if (value == null) return '';
+
+    if (typeof value === 'string') return value;
+
+    if (typeof value === 'number' || typeof value === 'boolean') {
+      return String(value);
+    }
+
+    if (typeof value === 'object') {
+      if ('text' in (value as Record<string, unknown>)) {
+        return this.normalizeString((value as Record<string, unknown>).text);
+      }
+
+      return JSON.stringify(value);
+    }
+
+    return String(value);
+  }
+
+  private normalizeStringArray(value: unknown): string[] {
+    if (!Array.isArray(value)) return [];
+
+    return value.map(item => this.normalizeString(item));
+  }
+
+  private normalizeScore(value: unknown, fallback: number): number {
+    const score = Number(value);
+
+    if (Number.isNaN(score)) return fallback;
+
+    return Math.max(0, Math.min(100, Math.round(score)));
+  }
+
+  private normalizeConfidence(value: unknown): number {
+    const confidence = Number(value);
+
+    if (Number.isNaN(confidence)) return 0.3;
+
+    if (confidence <= 1) {
+      return Math.max(0, Math.min(1, confidence));
+    }
+
+    return Math.max(0, Math.min(1, confidence / 100));
+  }
+
   protected parseAnalysis(content: string): AgentAnalysis {
     const parsed = tryParseJsonObject<Partial<AgentAnalysis>>(content);
 
@@ -38,12 +84,12 @@ export abstract class BaseOllamaAgent implements SimulationAgent {
     }
 
     return {
-      summary: String(parsed.summary ?? ''),
-      risks: Array.isArray(parsed.risks) ? parsed.risks.map(String) : [],
-      opportunities: Array.isArray(parsed.opportunities) ? parsed.opportunities.map(String) : [],
-      score: Number(parsed.score ?? 50),
-      confidence: Number(parsed.confidence ?? 0.7),
-      evidence: Array.isArray(parsed.evidence) ? parsed.evidence.map(String) : []
+      summary: this.normalizeString(parsed.summary),
+      risks: this.normalizeStringArray(parsed.risks),
+      opportunities: this.normalizeStringArray(parsed.opportunities),
+      score: this.normalizeScore(parsed.score, 50),
+      confidence: this.normalizeConfidence(parsed.confidence),
+      evidence: this.normalizeStringArray(parsed.evidence)
     };
   }
 }
