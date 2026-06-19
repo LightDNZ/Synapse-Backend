@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.*
+coverage
+*.log
+prisma/dev.db
+.DS_Store

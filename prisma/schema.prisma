@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  ANALYST
+  OPERATOR
+}
+
+enum SimulationStatus {
+  DRAFT
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum AgentType {
+  ENVIRONMENTAL
+  FINANCIAL
+  REGULATORY
+  LOGISTICS
+  REPUTATIONAL
+  SUPERVISOR
+}
+
+enum AgentExecutionStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+  TIMEOUT
+}
+
+enum LogLevel {
+  DEBUG
+  INFO
+  WARN
+  ERROR
+}
+
+model User {
+  id           String       @id @default(uuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         UserRole     @default(OPERATOR)
+  simulations  Simulation[]
+  logs         Log[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([role])
+}
+
+model Simulation {
+  id              String               @id @default(uuid())
+  userId          String
+  title           String
+  description     String?
+  status          SimulationStatus     @default(DRAFT)
+  scenario        Scenario?
+  agentExecutions AgentExecution[]
+  result          SimulationResult?
+  logs            Log[]
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([userId, status])
+}
+
+model Scenario {
+  id            String      @id @default(uuid())
+  simulationId   String      @unique
+  sector        String?
+  region        String?
+  input         Json
+  metadata      Json?
+  simulation    Simulation  @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model AgentExecution {
+  id             String               @id @default(uuid())
+  simulationId    String
+  agentType       AgentType
+  status          AgentExecutionStatus @default(PENDING)
+  model           String
+  promptVersion   String?
+  inputPayload    Json
+  outputPayload   Json?
+  errorMessage    String?
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  timeoutMs       Int?
+  durationMs      Int?
+  response        AgentResponse?
+  simulation      Simulation           @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([simulationId, agentType])
+  @@index([status])
+}
+
+model AgentResponse {
+  id               String          @id @default(uuid())
+  simulationId      String
+  agentExecutionId  String          @unique
+  agentType         AgentType
+  content           Json
+  tokensUsed        Int?
+  latencyMs         Int?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  agentExecution    AgentExecution  @relation(fields: [agentExecutionId], references: [id], onDelete: Cascade)
+  simulation        Simulation      @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId, agentType])
+}
+
+model SimulationResult {
+  id                    String      @id @default(uuid())
+  simulationId          String      @unique
+  summary               String
+  esgScore              Int
+  environmentalRisk     String
+  financialRisk         String
+  regulatoryRisk        String
+  reputationRisk        String
+  recommendations       Json
+  confidence            Float
+  supervisorResponse    Json
+  simulation            Simulation  @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([esgScore])
+}
+
+enum ExperimentRunStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model ExperimentRun {
+  id                String               @id @default(uuid())
+  simulationId      String
+  userId            String
+  model             String
+  promptVersion     String?
+  status            ExperimentRunStatus  @default(PENDING)
+  scenarioSnapshot  Json
+  agentOutputs      Json?
+  supervisorOutput  Json?
+  metrics           Json?
+  errorMessage      String?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  durationMs        Int?
+  simulation        Simulation           @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([simulationId, status])
+  @@index([userId, status])
+}
+
+model Log {
+  id             String      @id @default(uuid())
+  simulationId   String?
+  userId         String?
+  level          LogLevel    @default(INFO)
+  message        String
+  context        Json?
+  simulation     Simulation? @relation(fields: [simulationId], references: [id], onDelete: SetNull)
+  user           User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt      DateTime    @default(now())
+
+  @@index([simulationId, level])
+  @@index([userId, level])
+}
